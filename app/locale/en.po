@@ -314,3 +314,63 @@ msgstr "No messages yet. Say hi!"
 
 msgid "CHAT_DELETE_TIP"
 msgstr "Delete this message"
+
+msgid "MENU_WARDROBE"
+msgstr "Wardrobe"
+
+msgid "WARDROBE_OPEN_FOLDER"
+msgstr "Open wardrobe folder…"
+
+msgid "WARDROBE_EMPTY"
+msgstr "(no outfits yet: put .vrm files in the folder)"
+
+msgid "WARDROBE_FAILED"
+msgstr "I couldn't put on {0}…"
+
+msgid "MENU_MOTIONS"
+msgstr "HS2 motions"
+
+msgid "MOTION_STOP"
+msgstr "Stop (back to idle)"
+
+msgid "MOTION_CAT_BASIC"
+msgstr "Reactions"
+
+msgid "MOTION_CAT_ACTION"
+msgstr "Actions"
+
+msgid "MOTION_CAT_EMOTION"
+msgstr "Emotions"
+
+msgid "MOTION_CAT_POSE"
+msgstr "Poses"
+
+msgid "MOTION_CAT_FLOOR"
+msgstr "On the floor"
+
+msgid "MOTION_CAT_LIE"
+msgstr "Lying"
+
+msgid "MOTION_CAT_CHAIR"
+msgstr "Chair"
+
+msgid "MOTION_CAT_DESK"
+msgstr "Chair and desk"
+
+msgid "MOTION_CAT_EAT"
+msgstr "Eating and drinking"
+
+msgid "MOTION_CAT_PLAY"
+msgstr "Play"
+
+msgid "MOTION_CAT_GATHER"
+msgstr "Gathering"
+
+msgid "MOTION_CAT_WALK"
+msgstr "Walking and running"
+
+msgid "MOTION_CAT_GRAVURE"
+msgstr "Photo poses"
+
+msgid "MOTION_CAT_DANCE"
+msgstr "Dance"

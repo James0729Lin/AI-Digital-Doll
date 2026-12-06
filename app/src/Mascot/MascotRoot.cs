@@ -28,6 +28,10 @@ public partial class MascotRoot : Node3D
 {
     private const string DefaultCharacter = "res://assets/characters/godette/Godette_vrm_v4.vrm";
     private const string SavedCharacter = "user://characters/current.vrm";
+
+    /// <summary>Baked HS2 motions (motions.json and .hsm files), if installed.</summary>
+    private const string MotionFolder = "user://characters/motions";
+    private MotionLibrary? _motions;
     private const float CharacterHeightPoints = 300f;
     private const float HitMargin = 5f;
     private const float HitSlack = 6f;
@@ -142,6 +146,7 @@ public partial class MascotRoot : Node3D
                 LoadCharacter(vrm, persist: true);
         };
 
+        LoadWardrobe();
         if (!LoadStartCharacter())
             LoadCharacter(DefaultCharacter, persist: false);
 
@@ -330,6 +335,17 @@ public partial class MascotRoot : Node3D
     {
         if (_brain == null || _animator == null)
             return;
+        if (Wardrobe.IsOutfitAction(action))
+        {
+            Wear(action);
+            return;
+        }
+        if (action.StartsWith("hs:", StringComparison.Ordinal))
+        {
+            if (AnimalSpecies == null)
+                HoldMotion(action[3..]);
+            return;
+        }
         if (ActivityCatalog.Find(action) is ActivityInfo activity)
         {
             if (AnimalSpecies is Species species && activity.For(species))
@@ -542,7 +558,8 @@ public partial class MascotRoot : Node3D
             // A saved edited body falls back to the default character while the editor is hidden.
             CharacterSource.Body when BodyEditorEnabled => LoadBody(),
             CharacterSource.Animal => LoadAnimal(settings.Animal, settings.AnimalStyle),
-            CharacterSource.Vrm => FileAccess.FileExists(SavedCharacter) && LoadCharacter(SavedCharacter, persist: false),
+            CharacterSource.Vrm => LoadSavedOutfit(settings.Outfit)
+                || (FileAccess.FileExists(SavedCharacter) && LoadCharacter(SavedCharacter, persist: false)),
             _ => LoadCharacter(DefaultCharacter, persist: false),
         };
     }
@@ -554,6 +571,8 @@ public partial class MascotRoot : Node3D
             return false;
         if (persist)
         {
+            // A character the user picked themselves replaces the wardrobe outfit.
+            LeaveWardrobe();
             SaveCharacter(path);
             SettingsStore.UseCharacter(CharacterSource.Vrm);
         }
@@ -592,7 +611,10 @@ public partial class MascotRoot : Node3D
         var animator = new ProceduralAnimator(rig, expressions, _random)
         {
             Torso = TorsoShape.Measure(model, rig),
+            Motions = _motions ??= MotionLibrary.Load(ProjectSettings.GlobalizePath(MotionFolder)),
         };
+        if (!animator.Motions.IsEmpty)
+            GD.Print($"Motions: {animator.Motions.All.Count} from {MotionFolder}");
         // VRM models carry spring bone settings on their root (vrm_toplevel.gd).
         if (model.Get("springbone_add_force").VariantType == Variant.Type.Vector3)
             animator.Springs = model;
@@ -644,7 +666,9 @@ public partial class MascotRoot : Node3D
         // Snapshots frame any character at the same size.
         _heightPixels = _snapshot != null ? _baseHeightPixels : _baseHeightPixels * body.SizeFactor;
         // Model animals know their height (their skinned meshes' own boxes ignore the skeleton).
-        _modelHeight = body is Animals.ModelAnimalBody model ? model.Size.Y : MeasureHeight(body.Model, _pivot);
+        // Changing outfits keeps the size: a hat or heels must not make her shrink or grow.
+        if (!(_keepModelHeight && _modelHeight > 0f))
+            _modelHeight = body is Animals.ModelAnimalBody model ? model.Size.Y : MeasureHeight(body.Model, _pivot);
         UpdateCamera();
 
         // A different size walks, jumps and climbs differently: start a new brain where
@@ -696,11 +720,13 @@ public partial class MascotRoot : Node3D
         float x = _snapshot != null ? _windowSize.X * 0.5f : brain.X + UpdateWallShift(dt);
         _pivot.Position = ScreenToWorld(new Vector2(x, brain.Y));
 
-        float target = _body!.Yaw(brain.State, brain.Facing, brain.WallSide, Facing0) + _userYaw;
+        UpdateDressing(dt);
+        float twirl = UpdateTwirl(dt);
+        float target = _body!.Yaw(brain.State, brain.Facing, brain.WallSide, Facing0) + _userYaw + twirl;
         if (_snapshot?.Yaw is float yaw)
             target = yaw;
-        // Turned by the user: follow the (already weighted) turn directly.
-        _yaw = Spinning ? target : Mathf.Lerp(_yaw, target, 1f - MathF.Exp(-8f * dt));
+        // Turned by the user or twirling in a new outfit: follow the turn directly.
+        _yaw = Spinning || Twirling ? target : Mathf.Lerp(_yaw, target, 1f - MathF.Exp(-8f * dt));
         ApplyTip(_pivot.Position);
     }
 
@@ -802,6 +828,17 @@ public partial class MascotRoot : Node3D
         _menu.AddItem(Tr("MENU_AI_SETTINGS"), MenuAiSettings);
         _actions = new Chat.ActionMenu(key => Tr(key), PerformCommand, () => AnimalSpecies);
         _menu.AddSubmenuNodeItem(Tr("MENU_ACTIONS"), _actions.Menu);
+        if (BuildMotionMenu() is PopupMenu motions)
+        {
+            _menu.AddSubmenuNodeItem(Tr("MENU_MOTIONS"), motions);
+            // Motions are for the doll; an animal on the desktop cannot play them.
+            motions.AboutToPopup += () =>
+            {
+                for (int i = 0; i < motions.ItemCount; i++)
+                    motions.SetItemDisabled(i, AnimalSpecies != null);
+            };
+        }
+        _menu.AddSubmenuNodeItem(Tr("MENU_WARDROBE"), BuildWardrobeMenu());
         _menu.AddSeparator();
         if (BodyEditorEnabled)
         {
@@ -852,6 +889,7 @@ public partial class MascotRoot : Node3D
     {
         // Whoever is on the desktop now: an animal's own actions, or the doll's poses.
         _actions?.Refresh();
+        RefreshWardrobeMenu();
         _menu.SetItemDisabled(_menu.GetItemIndex(MenuAppearance), _body is not Animals.ModelAnimalBody { HasCoat: true });
         _menu.Position = screenPosition;
         _menu.Popup();
@@ -897,7 +935,10 @@ public partial class MascotRoot : Node3D
                 break;
             case MenuReset:
                 if (LoadCharacter(DefaultCharacter, persist: false))
+                {
+                    LeaveWardrobe();
                     SettingsStore.UseCharacter(CharacterSource.Default);
+                }
                 break;
             case MenuUseBody:
                 if (LoadBody())

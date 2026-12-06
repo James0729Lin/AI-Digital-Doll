@@ -60,7 +60,10 @@ public sealed class Conversation
 
     /// <param name="creature">Who the character is, for animals (see <see cref="Creatures.Persona"/>); null for the doll.</param>
     /// <param name="species">The animal, whose activities replace the doll's poses; null for the doll.</param>
-    public static string SystemPrompt(AiSettings settings, string? creature = null, Species? species = null)
+    /// <param name="outfits">The doll's wardrobe (empty or null: it cannot change clothes).</param>
+    /// <param name="currentOutfit">The id of the outfit worn now.</param>
+    public static string SystemPrompt(AiSettings settings, string? creature = null, Species? species = null,
+        IReadOnlyList<Outfit>? outfits = null, string? currentOutfit = null)
     {
         string poses = species is Species animal
             ? $"活動：{string.Join(", ", ActivityCatalog.For(animal).Select(a => $"{a.Id}（{a.Description}）"))}"
@@ -80,8 +83,21 @@ public sealed class Conversation
             - 使用者請你做全身動作或擺姿勢時（例如「過來」「跳支舞」「坐下休息」「比個愛心」），在標記裡放對應的動作，一則回答最多一個：
               全身動作：{string.Join(", ", PoseCatalog.BodyActions)}（come 走過來、floor_sit 坐地上、get_up 起來）
               {poses}
-            - 依內容挑最貼切的動作，同一則回答不要重複同一個動作。
+            {WardrobeRules(species == null ? outfits : null, currentOutfit)}- 依內容挑最貼切的動作，同一則回答不要重複同一個動作。
             - 標記只用來表演，使用者看不到；不要解釋或提到標記。
             """;
+    }
+
+    /// <summary>The wardrobe lines of the prompt (empty without outfits), ending with a line break.</summary>
+    public static string WardrobeRules(IReadOnlyList<Outfit>? outfits, string? currentOutfit)
+    {
+        if (outfits == null || outfits.Count == 0)
+            return "";
+        string list = string.Join(", ", outfits.Select(o => $"{o.Action}（{o.Name}）"));
+        var current = outfits.FirstOrDefault(o => string.Equals(o.Id, currentOutfit, StringComparison.OrdinalIgnoreCase));
+        string wearing = current != null ? $"你現在穿的是「{current.Name}」。" : "";
+        return $"- 你有好幾套衣服，可以換裝。{wearing}使用者請你換衣服、或你自己想換時，在標記裡放一個換裝動作（一則回答最多一個），會自動演出換裝：\n"
+            + $"  衣櫃：{list}；{Wardrobe.ChangeAction}（隨便換一套）\n"
+            + $"  例如：⟨happy:0.8 {outfits[0].Action}⟩ 好呀，換好了！\n";
     }
 }

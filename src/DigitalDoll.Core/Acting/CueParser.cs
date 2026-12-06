@@ -203,7 +203,8 @@ public sealed partial class CueParser
         return known == 0 ? null : new Cue(emotion, intensity, actions);
     }
 
-    [GeneratedRegex(@"^[A-Za-z_\-]+([:：=]\s*[0-9.]+)?([\s,，|/]+[A-Za-z_\-]+([:：=]\s*[0-9.]+)?)*$")]
+    // Words start with a letter; outfit ids (wear_outfit_2) may carry digits after it.
+    [GeneratedRegex(@"^[A-Za-z_\-][A-Za-z0-9_\-]*([:：=]\s*[0-9.]+)?([\s,，|/]+[A-Za-z_\-][A-Za-z0-9_\-]*([:：=]\s*[0-9.]+)?)*$")]
     private static partial Regex TagShape();
 
     [GeneratedRegex(@"([:：=])\s+")]
