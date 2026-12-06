@@ -653,7 +653,9 @@ public partial class MascotRoot : Node3D
         // Snapshots frame any character at the same size.
         _heightPixels = _snapshot != null ? _baseHeightPixels : _baseHeightPixels * body.SizeFactor;
         // Model animals know their height (their skinned meshes' own boxes ignore the skeleton).
-        _modelHeight = body is Animals.ModelAnimalBody model ? model.Size.Y : MeasureHeight(body.Model, _pivot);
+        // Changing outfits keeps the size: a hat or heels must not make her shrink or grow.
+        if (!(_keepModelHeight && _modelHeight > 0f))
+            _modelHeight = body is Animals.ModelAnimalBody model ? model.Size.Y : MeasureHeight(body.Model, _pivot);
         UpdateCamera();
 
         // A different size walks, jumps and climbs differently: start a new brain where
@@ -705,6 +707,7 @@ public partial class MascotRoot : Node3D
         float x = _snapshot != null ? _windowSize.X * 0.5f : brain.X + UpdateWallShift(dt);
         _pivot.Position = ScreenToWorld(new Vector2(x, brain.Y));
 
+        UpdateDressing(dt);
         float twirl = UpdateTwirl(dt);
         float target = _body!.Yaw(brain.State, brain.Facing, brain.WallSide, Facing0) + _userYaw + twirl;
         if (_snapshot?.Yaw is float yaw)

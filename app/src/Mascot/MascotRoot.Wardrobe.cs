@@ -89,6 +89,9 @@ public partial class MascotRoot
             FinishOutfit();
             return;
         }
+        // Outfits exported garment by garment are changed one piece at a time.
+        if (StartUndressing(outfit))
+            return;
         _twirlTime = 0f;
         _twirlSwapped = false;
         _brain.Hold(TwirlSeconds + 1f);
@@ -129,7 +132,10 @@ public partial class MascotRoot
         var outfit = _pendingOutfit;
         if (outfit == null)
             return;
-        if (LoadCharacter(outfit.Path, persist: false))
+        _keepModelHeight = true;
+        bool loaded = LoadCharacter(outfit.Path, persist: false);
+        _keepModelHeight = false;
+        if (loaded)
         {
             _outfit = outfit.Id;
             var settings = SettingsStore.Load();
@@ -159,6 +165,9 @@ public partial class MascotRoot
     /// <summary>Forgets the outfit (another character was loaded).</summary>
     private void LeaveWardrobe()
     {
+        if (Undressing)
+            EndDressing();
+        _pendingOutfit = null;
         _outfit = null;
         var settings = SettingsStore.Load();
         if (settings.Outfit != null)

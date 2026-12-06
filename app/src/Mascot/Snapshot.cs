@@ -25,6 +25,8 @@ internal sealed class Snapshot
     private string? _strike;
     private string? _emotion;
     private bool _talking, _petting;
+    private string? _dress;
+    private float _dressPhase = 0.5f;
 
     public Vector2I WindowSize { get; private set; } = new(360, 560);
     public float? Yaw { get; private set; }
