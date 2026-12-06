@@ -326,3 +326,51 @@ msgstr "（還沒有衣服：把 .vrm 放進資料夾）"
 
 msgid "WARDROBE_FAILED"
 msgstr "「{0}」穿不上去…"
+
+msgid "MENU_MOTIONS"
+msgstr "HS2 動作"
+
+msgid "MOTION_STOP"
+msgstr "停止動作（回到待機）"
+
+msgid "MOTION_CAT_BASIC"
+msgstr "基本反應"
+
+msgid "MOTION_CAT_ACTION"
+msgstr "動作"
+
+msgid "MOTION_CAT_EMOTION"
+msgstr "情緒"
+
+msgid "MOTION_CAT_POSE"
+msgstr "姿勢"
+
+msgid "MOTION_CAT_FLOOR"
+msgstr "地上"
+
+msgid "MOTION_CAT_LIE"
+msgstr "躺著"
+
+msgid "MOTION_CAT_CHAIR"
+msgstr "椅子"
+
+msgid "MOTION_CAT_DESK"
+msgstr "椅子與桌子"
+
+msgid "MOTION_CAT_EAT"
+msgstr "吃喝"
+
+msgid "MOTION_CAT_PLAY"
+msgstr "遊戲"
+
+msgid "MOTION_CAT_GATHER"
+msgstr "採集"
+
+msgid "MOTION_CAT_WALK"
+msgstr "走路與跑步"
+
+msgid "MOTION_CAT_GRAVURE"
+msgstr "寫真姿勢"
+
+msgid "MOTION_CAT_DANCE"
+msgstr "跳舞"

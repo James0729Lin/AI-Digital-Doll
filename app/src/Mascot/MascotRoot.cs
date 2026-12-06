@@ -340,6 +340,12 @@ public partial class MascotRoot : Node3D
             Wear(action);
             return;
         }
+        if (action.StartsWith("hs:", StringComparison.Ordinal))
+        {
+            if (AnimalSpecies == null)
+                HoldMotion(action[3..]);
+            return;
+        }
         if (ActivityCatalog.Find(action) is ActivityInfo activity)
         {
             if (AnimalSpecies is Species species && activity.For(species))
@@ -822,6 +828,16 @@ public partial class MascotRoot : Node3D
         _menu.AddItem(Tr("MENU_AI_SETTINGS"), MenuAiSettings);
         _actions = new Chat.ActionMenu(key => Tr(key), PerformCommand, () => AnimalSpecies);
         _menu.AddSubmenuNodeItem(Tr("MENU_ACTIONS"), _actions.Menu);
+        if (BuildMotionMenu() is PopupMenu motions)
+        {
+            _menu.AddSubmenuNodeItem(Tr("MENU_MOTIONS"), motions);
+            // Motions are for the doll; an animal on the desktop cannot play them.
+            motions.AboutToPopup += () =>
+            {
+                for (int i = 0; i < motions.ItemCount; i++)
+                    motions.SetItemDisabled(i, AnimalSpecies != null);
+            };
+        }
         _menu.AddSubmenuNodeItem(Tr("MENU_WARDROBE"), BuildWardrobeMenu());
         _menu.AddSeparator();
         if (BodyEditorEnabled)

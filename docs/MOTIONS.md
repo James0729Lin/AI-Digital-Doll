@@ -27,3 +27,10 @@ the model whatever its bone axes (`HumanoidRig.MixMotion`).
 
 `--snapshot out.png --motion <id> --time 2` renders a motion by its id in `motions.json`.
 Poses can also name a motion: `StrikePose("hs:<id>")`.
+
+## Right-click menu
+
+"HS2 motions" lists every installed motion by kind (reactions, actions, emotions, poses,
+on the floor, lying, chair…). Picking one holds it as a pose: a loop for 30 seconds, a
+one-shot once; sitting and lying ones get up afterwards. "Stop" returns to the idle loop.
+The wardrobe sits next to it.

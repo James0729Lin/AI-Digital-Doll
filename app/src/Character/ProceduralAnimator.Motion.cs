@@ -64,7 +64,16 @@ public sealed partial class ProceduralAnimator
     public void StopMotion() => _requestedMotion = null;
 
     /// <summary>Holds a motion for the Pose behaviour; let go when the pose ends.</summary>
-    private void HoldMotion(string id) => _requestedByPose = PlayMotion(id);
+    private void HoldMotion(string id)
+    {
+        // Asked for every frame while posing: start it once (a one-shot is not restarted).
+        if (_heldMotion == id)
+            return;
+        _heldMotion = id;
+        _requestedByPose = PlayMotion(id);
+    }
+
+    private string? _heldMotion;
 
     public string? CurrentMotion => _motionNow?.Info.Id;
 
@@ -113,6 +122,8 @@ public sealed partial class ProceduralAnimator
             return;
         }
 
+        if (state != MascotState.Pose)
+            _heldMotion = null;
         if (_requestedByPose && state != MascotState.Pose)
         {
             _requestedByPose = false;
