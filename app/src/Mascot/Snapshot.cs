@@ -82,6 +82,13 @@ internal sealed class Snapshot
                 case "--emotion":
                     snapshot._emotion = value;
                     break;
+                case "--dress":
+                    // A step of getting changed (top_off, bottom_off, bottom_on, top_on) seen at --dress-phase.
+                    snapshot._dress = value;
+                    break;
+                case "--dress-phase":
+                    snapshot._dressPhase = float.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+                    break;
                 case "--animal":
                     snapshot.Animal = Enum.Parse<Species>(value, ignoreCase: true);
                     break;
@@ -220,6 +227,10 @@ internal sealed class Snapshot
         animator.Petted = _petting;
         if (_emotion != null && PerformanceDirector.EmotionOf(_emotion) is Emotion emotion)
             animator.Feel(emotion, 1f, 100f);
+        if (_dress != null && animator is ProceduralAnimator procedural
+            && Enum.TryParse<DressMove>(_dress.Replace("_", ""), ignoreCase: true, out var move))
+            // Timed so the capture lands at the requested phase of the step.
+            procedural.PlayDress(move, _time / Math.Clamp(_dressPhase, 0.05f, 0.99f));
         if (_gesture == null)
             return;
         var director = new PerformanceDirector(new Random(1));
