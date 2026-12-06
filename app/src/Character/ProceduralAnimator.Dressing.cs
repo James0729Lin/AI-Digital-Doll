@@ -92,7 +92,8 @@ public sealed partial class ProceduralAnimator
                 float lift = S(u, 0.25f, 0.6f) * (1f - S(u, 0.62f, 0.9f));
                 float duck = MathF.Sin(MathF.PI * Mathf.Clamp((u - 0.3f) / 0.35f, 0f, 1f));
                 for (int side = -1; side <= 1; side += 2)
-                    Arm(side, 0.1f * grab + 0.25f * lift, 0.35f * grab + 2.55f * lift, 0.9f * grab - 0.55f * lift, 0.55f * grab - 0.45f * lift, 0f, w);
+                    // Crossed at the hem → hands together above the head, elbows bent as they pull.
+                    Arm(side, 0.1f * grab * (1f - lift), Mathf.Lerp(0.5f * grab, 2.65f, lift), Mathf.Lerp(1.15f * grab, 0.75f, lift), Mathf.Lerp(0.85f * grab, 0.45f, lift), 0f, w);
                 Head(0.25f * duck * w, 0f, 0f);
                 _rig.Rotate("Spine", left, (0.12f * grab - 0.1f * lift) * w);
                 _rig.Rotate("Chest", left, 0.08f * duck * w);
@@ -126,17 +127,17 @@ public sealed partial class ProceduralAnimator
                     waist = S(u, 0.45f, 0.75f) * (1f - S(u, 0.85f, 1f));
                 }
                 // Folding at the hips with soft knees.
-                _rig.Rotate("Spine", left, 0.55f * bend * w);
-                _rig.Rotate("Chest", left, 0.3f * bend * w);
-                _rig.Rotate("LeftUpperLeg", left, -0.35f * bend * w);
-                _rig.Rotate("RightUpperLeg", left, -0.35f * bend * w);
-                _rig.Rotate("LeftLowerLeg", left, 0.55f * bend * w);
-                _rig.Rotate("RightLowerLeg", left, 0.55f * bend * w);
-                _rig.OffsetHips(up * (-0.08f * _legScale * bend * w));
+                _rig.Rotate("Spine", left, 0.75f * bend * w);
+                _rig.Rotate("Chest", left, 0.35f * bend * w);
+                _rig.Rotate("LeftUpperLeg", left, -0.5f * bend * w);
+                _rig.Rotate("RightUpperLeg", left, -0.5f * bend * w);
+                _rig.Rotate("LeftLowerLeg", left, 0.85f * bend * w);
+                _rig.Rotate("RightLowerLeg", left, 0.85f * bend * w);
+                _rig.OffsetHips(up * (-0.12f * _legScale * bend * w));
                 Head(-0.1f * bend * w, 0f, 0f);
                 // Hands: at the hips (thumbs in the waistband), then down along the legs.
                 for (int side = -1; side <= 1; side += 2)
-                    Arm(side, 0.12f * waist, 0.15f * waist + 0.75f * hands, 1.1f * waist * (1f - hands) + 0.15f * hands, 0.18f * waist + 0.1f * hands, 0f, w);
+                    Arm(side, 0.3f * waist * (1f - hands), 0.1f * waist + 1.0f * hands, 1.25f * waist * (1f - hands) + 0.2f * hands, 0.25f * waist + 0.15f * hands, 0f, w);
                 // Stepping out of (or into) it: lift a knee, one foot then the other.
                 _rig.Rotate("RightUpperLeg", left, -0.6f * stepA * w);
                 _rig.Rotate("RightLowerLeg", left, 1.0f * stepA * w);
@@ -153,7 +154,8 @@ public sealed partial class ProceduralAnimator
                 float tug = S(u, 0.55f, 0.72f) * (1f - S(u, 0.85f, 1f));
                 float duck = MathF.Sin(MathF.PI * Mathf.Clamp((u - 0.28f) / 0.3f, 0f, 1f));
                 for (int side = -1; side <= 1; side += 2)
-                    Arm(side, 0.3f * raise + 0.1f * tug, 2.7f * raise + 0.3f * tug, 0.45f * raise + 0.8f * tug, -0.1f * raise + 0.35f * tug, 0f, w);
+                    // Hands together above the head, then at the hem in front.
+                    Arm(side, 0.1f * tug, 2.65f * raise + 0.45f * tug, 0.75f * raise + 1.0f * tug, 0.45f * raise + 0.45f * tug, 0f, w);
                 Head(0.2f * duck * w, 0f, 0f);
                 _rig.Rotate("Spine", left, (-0.08f * raise + 0.08f * tug) * w);
                 // A look down at the new clothes.
