@@ -314,3 +314,15 @@ msgstr "還沒有對話，跟她打個招呼吧！"
 
 msgid "CHAT_DELETE_TIP"
 msgstr "刪除這則訊息"
+
+msgid "MENU_WARDROBE"
+msgstr "衣櫃"
+
+msgid "WARDROBE_OPEN_FOLDER"
+msgstr "打開衣櫃資料夾…"
+
+msgid "WARDROBE_EMPTY"
+msgstr "（還沒有衣服：把 .vrm 放進資料夾）"
+
+msgid "WARDROBE_FAILED"
+msgstr "「{0}」穿不上去…"

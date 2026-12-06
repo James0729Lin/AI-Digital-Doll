@@ -142,6 +142,7 @@ public partial class MascotRoot : Node3D
                 LoadCharacter(vrm, persist: true);
         };
 
+        LoadWardrobe();
         if (!LoadStartCharacter())
             LoadCharacter(DefaultCharacter, persist: false);
 
@@ -330,6 +331,11 @@ public partial class MascotRoot : Node3D
     {
         if (_brain == null || _animator == null)
             return;
+        if (Wardrobe.IsOutfitAction(action))
+        {
+            Wear(action);
+            return;
+        }
         if (ActivityCatalog.Find(action) is ActivityInfo activity)
         {
             if (AnimalSpecies is Species species && activity.For(species))
@@ -542,7 +548,8 @@ public partial class MascotRoot : Node3D
             // A saved edited body falls back to the default character while the editor is hidden.
             CharacterSource.Body when BodyEditorEnabled => LoadBody(),
             CharacterSource.Animal => LoadAnimal(settings.Animal, settings.AnimalStyle),
-            CharacterSource.Vrm => FileAccess.FileExists(SavedCharacter) && LoadCharacter(SavedCharacter, persist: false),
+            CharacterSource.Vrm => LoadSavedOutfit(settings.Outfit)
+                || (FileAccess.FileExists(SavedCharacter) && LoadCharacter(SavedCharacter, persist: false)),
             _ => LoadCharacter(DefaultCharacter, persist: false),
         };
     }
@@ -554,6 +561,8 @@ public partial class MascotRoot : Node3D
             return false;
         if (persist)
         {
+            // A character the user picked themselves replaces the wardrobe outfit.
+            LeaveWardrobe();
             SaveCharacter(path);
             SettingsStore.UseCharacter(CharacterSource.Vrm);
         }
@@ -696,11 +705,12 @@ public partial class MascotRoot : Node3D
         float x = _snapshot != null ? _windowSize.X * 0.5f : brain.X + UpdateWallShift(dt);
         _pivot.Position = ScreenToWorld(new Vector2(x, brain.Y));
 
-        float target = _body!.Yaw(brain.State, brain.Facing, brain.WallSide, Facing0) + _userYaw;
+        float twirl = UpdateTwirl(dt);
+        float target = _body!.Yaw(brain.State, brain.Facing, brain.WallSide, Facing0) + _userYaw + twirl;
         if (_snapshot?.Yaw is float yaw)
             target = yaw;
-        // Turned by the user: follow the (already weighted) turn directly.
-        _yaw = Spinning ? target : Mathf.Lerp(_yaw, target, 1f - MathF.Exp(-8f * dt));
+        // Turned by the user or twirling in a new outfit: follow the turn directly.
+        _yaw = Spinning || Twirling ? target : Mathf.Lerp(_yaw, target, 1f - MathF.Exp(-8f * dt));
         ApplyTip(_pivot.Position);
     }
 
@@ -802,6 +812,7 @@ public partial class MascotRoot : Node3D
         _menu.AddItem(Tr("MENU_AI_SETTINGS"), MenuAiSettings);
         _actions = new Chat.ActionMenu(key => Tr(key), PerformCommand, () => AnimalSpecies);
         _menu.AddSubmenuNodeItem(Tr("MENU_ACTIONS"), _actions.Menu);
+        _menu.AddSubmenuNodeItem(Tr("MENU_WARDROBE"), BuildWardrobeMenu());
         _menu.AddSeparator();
         if (BodyEditorEnabled)
         {
@@ -852,6 +863,7 @@ public partial class MascotRoot : Node3D
     {
         // Whoever is on the desktop now: an animal's own actions, or the doll's poses.
         _actions?.Refresh();
+        RefreshWardrobeMenu();
         _menu.SetItemDisabled(_menu.GetItemIndex(MenuAppearance), _body is not Animals.ModelAnimalBody { HasCoat: true });
         _menu.Position = screenPosition;
         _menu.Popup();
@@ -897,7 +909,10 @@ public partial class MascotRoot : Node3D
                 break;
             case MenuReset:
                 if (LoadCharacter(DefaultCharacter, persist: false))
+                {
+                    LeaveWardrobe();
                     SettingsStore.UseCharacter(CharacterSource.Default);
+                }
                 break;
             case MenuUseBody:
                 if (LoadBody())

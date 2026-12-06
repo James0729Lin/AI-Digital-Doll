@@ -165,8 +165,14 @@ public partial class ChatController : Node
         var animator = _root.Animator!;
 
         // Requests the character can act on right away ("揮揮手", "坐下").
-        foreach (var action in LocalDirector.Command(input, _root.AnimalSpecies))
-            _root.PerformCommand(action);
+        // "換上運動服": change clothes now; the AI's own wear_ tag then finds it already on.
+        if (_root.AnimalSpecies == null && _root.Wardrobe.Match(input, _root.OutfitId) is Outfit outfit)
+            _root.ChangeOutfit(outfit);
+        else
+        {
+            foreach (var action in LocalDirector.Command(input, _root.AnimalSpecies))
+                _root.PerformCommand(action);
+        }
 
         var (routed, text) = _settings.Route(input);
         var config = providerId != null ? _settings.Providers.Find(p => p.Id == providerId) ?? routed : routed;
@@ -188,7 +194,9 @@ public partial class ChatController : Node
 
         _conversation.AddUser(text);
         _log.AddUser(text, DateTimeOffset.Now);
-        var request = new ChatRequest(config.Model, Conversation.SystemPrompt(_name == null ? _settings : WithName(_settings, _name), _persona, _root.AnimalSpecies), _conversation.Turns.ToList());
+        var prompt = Conversation.SystemPrompt(_name == null ? _settings : WithName(_settings, _name), _persona, _root.AnimalSpecies,
+            _root.Wardrobe.Outfits, _root.OutfitId);
+        var request = new ChatRequest(config.Model, prompt, _conversation.Turns.ToList());
         var cancel = _request = new CancellationTokenSource();
         var script = new ReplyScript();
         _source = config.Name;
@@ -280,7 +288,7 @@ public partial class ChatController : Node
         foreach (var action in cue.Actions)
         {
             // Poses and whole-body actions move the character; the rest are gestures.
-            if (PoseCatalog.Has(action) || PoseCatalog.IsBodyAction(action) || ActivityCatalog.Has(action))
+            if (PoseCatalog.Has(action) || PoseCatalog.IsBodyAction(action) || ActivityCatalog.Has(action) || Wardrobe.IsOutfitAction(action))
                 _root.PerformCommand(action);
             else if (_director.Pick(action, cue.Intensity) is GestureCue gesture)
                 animator.Play(gesture);

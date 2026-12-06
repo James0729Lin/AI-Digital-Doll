@@ -314,3 +314,15 @@ msgstr "No messages yet. Say hi!"
 
 msgid "CHAT_DELETE_TIP"
 msgstr "Delete this message"
+
+msgid "MENU_WARDROBE"
+msgstr "Wardrobe"
+
+msgid "WARDROBE_OPEN_FOLDER"
+msgstr "Open wardrobe folder…"
+
+msgid "WARDROBE_EMPTY"
+msgstr "(no outfits yet: put .vrm files in the folder)"
+
+msgid "WARDROBE_FAILED"
+msgstr "I couldn't put on {0}…"

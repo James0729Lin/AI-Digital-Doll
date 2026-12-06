@@ -52,6 +52,10 @@ public sealed class AppSettings
     [JsonPropertyName("character")]
     public CharacterSource Character { get; set; } = CharacterSource.Default;
 
+    /// <summary>The wardrobe outfit worn (an <see cref="Acting.Outfit.Id"/>), or null for the loaded VRM itself.</summary>
+    [JsonPropertyName("outfit")]
+    public string? Outfit { get; set; }
+
     [JsonPropertyName("animal")]
     public Species Animal { get; set; } = Species.Cat;
 

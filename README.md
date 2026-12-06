@@ -38,6 +38,7 @@
 ## 文件
 
 - [系統規格書](docs/SPEC.md)
+- [衣櫃（換裝）](docs/WARDROBE.md)
 - [M0 Windows 測試說明](docs/TESTING-M0.md)
 - [捏身材測試說明](docs/TESTING-BODY.md)
 
