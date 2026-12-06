@@ -25,6 +25,14 @@ public sealed class HumanoidRig
     private readonly Basis _hipsParentRestInverse = Basis.Identity;
     private Vector3 _hipsOffset;
 
+    // A baked motion (see HsMotion) blended over the procedural pose: skeleton-space turns
+    // by bone index, and every bone a motion has touched (reset to rest once it lets go).
+    private readonly Dictionary<string, int> _anyBone = new();
+    private readonly Dictionary<int, Quaternion> _motion = new();
+    private readonly HashSet<int> _motionTouched = new();
+    private Vector3 _motionHips;
+    private float _motionWeight;
+
     private HumanoidRig(Skeleton3D skeleton)
     {
         Skeleton = skeleton;
@@ -105,6 +113,50 @@ public sealed class HumanoidRig
     {
         _pending.Clear();
         _hipsOffset = Vector3.Zero;
+        _motion.Clear();
+        _motionWeight = 0f;
+        _motionHips = Vector3.Zero;
+    }
+
+    /// <summary>How much of the motion set with <see cref="MixMotion"/> replaces this frame's pose (0–1).</summary>
+    public void SetMotionWeight(float weight) => _motionWeight = Mathf.Clamp(weight, 0f, 1f);
+
+    /// <summary>
+    /// Mixes a sampled motion into this frame's motion by <paramref name="mix"/> (1 replaces
+    /// what earlier calls set; less crossfades from it). Rotations are in the character
+    /// frame, per name in <paramref name="bones"/>; bones the model lacks are skipped.
+    /// <paramref name="hips"/> is the hips offset for a character 1.55 m tall, scaled here.
+    /// </summary>
+    public void MixMotion(string[] bones, Quaternion[] rotations, Vector3 hips, float mix)
+    {
+        var m = new Basis(Left, Up, Forward);
+        var mt = m.Transposed();
+        _mixed.Clear();
+        for (int i = 0; i < bones.Length; i++)
+        {
+            int index = AnyBone(bones[i]);
+            if (index < 0)
+                continue;
+            var turn = (m * new Basis(rotations[i]) * mt).GetRotationQuaternion();
+            _motion[index] = _motion.TryGetValue(index, out var before) ? before.Slerp(turn, mix) : Quaternion.Identity.Slerp(turn, mix);
+            _motionTouched.Add(index);
+            _mixed.Add(index);
+        }
+        // Bones the earlier motion turned and this one does not: toward rest.
+        foreach (var index in new List<int>(_motion.Keys))
+            if (!_mixed.Contains(index))
+                _motion[index] = _motion[index].Slerp(Quaternion.Identity, mix);
+        var offset = (Left * hips.X + Up * hips.Y + Forward * hips.Z) * (Height / 1.55f);
+        _motionHips = _motionHips.Lerp(offset, mix);
+    }
+
+    private readonly HashSet<int> _mixed = new();
+
+    private int AnyBone(string name)
+    {
+        if (!_anyBone.TryGetValue(name, out int index))
+            _anyBone[name] = index = Skeleton.FindBone(name);
+        return index;
     }
 
     /// <summary>
@@ -124,20 +176,48 @@ public sealed class HumanoidRig
 
     public void Commit()
     {
+        float w = _motionWeight;
         foreach (var (name, index) in _bones)
         {
-            var rest = Skeleton.GetBoneRest(index);
-            var rotation = rest.Basis.GetRotationQuaternion();
-            if (_pending.TryGetValue(index, out var world))
-            {
-                var restGlobal = Skeleton.GetBoneGlobalRest(index).Basis.GetRotationQuaternion();
-                rotation *= restGlobal.Inverse() * world * restGlobal;
-            }
-            Skeleton.SetBonePoseRotation(index, rotation.Normalized());
+            var world = _pending.TryGetValue(index, out var p) ? p : Quaternion.Identity;
+            if (w > 0f)
+                world = world.Slerp(_motion.TryGetValue(index, out var m) ? m : Quaternion.Identity, w);
+            Pose(index, world);
 
             if (name == "Hips")
-                Skeleton.SetBonePosePosition(index, _hipsRestPosition + _hipsParentRestInverse * _hipsOffset);
+            {
+                var offset = w > 0f ? _hipsOffset.Lerp(_motionHips, w) : _hipsOffset;
+                Skeleton.SetBonePosePosition(index, _hipsRestPosition + _hipsParentRestInverse * offset);
+            }
         }
+
+        // Bones only motions move (fingers, twist and helper bones): posed by the motion,
+        // back to rest when it fades.
+        if (_motionTouched.Count == 0)
+            return;
+        var done = new List<int>();
+        foreach (int index in _motionTouched)
+        {
+            if (_bones.ContainsValue(index))
+                continue;
+            var turn = w > 0f && _motion.TryGetValue(index, out var m) ? Quaternion.Identity.Slerp(m, w) : Quaternion.Identity;
+            Pose(index, turn);
+            if (w <= 0f)
+                done.Add(index);
+        }
+        foreach (int index in done)
+            _motionTouched.Remove(index);
+    }
+
+    private void Pose(int index, Quaternion world)
+    {
+        var rotation = Skeleton.GetBoneRest(index).Basis.GetRotationQuaternion();
+        if (!world.IsEqualApprox(Quaternion.Identity))
+        {
+            var restGlobal = Skeleton.GetBoneGlobalRest(index).Basis.GetRotationQuaternion();
+            rotation *= restGlobal.Inverse() * world * restGlobal;
+        }
+        Skeleton.SetBonePoseRotation(index, rotation.Normalized());
     }
 
     /// <summary>A bone's posed position in skeleton space (the origin when it is missing).</summary>

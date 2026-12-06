@@ -137,6 +137,7 @@ public sealed partial class ProceduralAnimator : IPerformer
         _lieTime = state == MascotState.Lie ? _lieTime + dt : 0f;
         AdvanceGestures(dt);
         AdvanceDress(dt);
+        AdvanceMotion(dt, state);
         UpdateFidgets(dt, state);
         Ease(ref _climb, state is MascotState.Climb or MascotState.Cling ? 1f : 0f, dt);
         Ease(ref _sit, state == MascotState.Sit ? 1f : 0f, dt, 6f);
@@ -191,6 +192,7 @@ public sealed partial class ProceduralAnimator : IPerformer
         PoseGestures();
         PoseDress();
         PoseHead();
+        PoseMotion();
         ApplyArmFix();
         _rig.Commit();
         MeasureArmFix(dt);
@@ -682,7 +684,7 @@ public sealed partial class ProceduralAnimator : IPerformer
     private void UpdateFidgets(float dt, MascotState state)
     {
         bool calm = state is MascotState.Idle or MascotState.Sit or MascotState.Cling or MascotState.FloorSit;
-        if (!Fidgets || !calm || _gesture != null || _dressWeight > 0.01f || Talking || Petted || _emotionLevel > 0.3f)
+        if (!Fidgets || !calm || _gesture != null || _dressWeight > 0.01f || MotionActive || Talking || Petted || _emotionLevel > 0.3f)
         {
             _fidgetTimer = MathF.Max(_fidgetTimer, 2.5f);
             return;

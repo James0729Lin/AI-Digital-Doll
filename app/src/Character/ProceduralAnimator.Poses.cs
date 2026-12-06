@@ -680,6 +680,12 @@ public sealed partial class ProceduralAnimator
 
     public void StrikePose(string id)
     {
+        // "hs:<id>" holds a baked HS2 motion instead of a procedural pose.
+        if (id.StartsWith("hs:", StringComparison.Ordinal))
+        {
+            HoldMotion(id[3..]);
+            return;
+        }
         if (!PoseDefs.ContainsKey(id))
             return;
         if (id != _poseId)

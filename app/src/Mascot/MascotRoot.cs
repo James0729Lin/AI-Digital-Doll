@@ -28,6 +28,10 @@ public partial class MascotRoot : Node3D
 {
     private const string DefaultCharacter = "res://assets/characters/godette/Godette_vrm_v4.vrm";
     private const string SavedCharacter = "user://characters/current.vrm";
+
+    /// <summary>Baked HS2 motions (motions.json and .hsm files), if installed.</summary>
+    private const string MotionFolder = "user://characters/motions";
+    private MotionLibrary? _motions;
     private const float CharacterHeightPoints = 300f;
     private const float HitMargin = 5f;
     private const float HitSlack = 6f;
@@ -601,7 +605,10 @@ public partial class MascotRoot : Node3D
         var animator = new ProceduralAnimator(rig, expressions, _random)
         {
             Torso = TorsoShape.Measure(model, rig),
+            Motions = _motions ??= MotionLibrary.Load(ProjectSettings.GlobalizePath(MotionFolder)),
         };
+        if (!animator.Motions.IsEmpty)
+            GD.Print($"Motions: {animator.Motions.All.Count} from {MotionFolder}");
         // VRM models carry spring bone settings on their root (vrm_toplevel.gd).
         if (model.Get("springbone_add_force").VariantType == Variant.Type.Vector3)
             animator.Springs = model;
